@@ -1,0 +1,1179 @@
+import matplotlib.pyplot as plt
+import customtkinter as ctk
+from tkinter import ttk, messagebox
+import sqlite3
+
+import matplotlib
+matplotlib.use("tkagg")
+
+
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
+
+
+def conectar():
+    return sqlite3.connect("academico.db")
+
+# TABELAS
+# =========================================
+
+
+def criar_tabelas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS alunos(
+        id_aluno INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT,
+        idade INTEGER
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS professores(
+        id_professor INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT,
+        titulacao TEXT
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cursos(
+        id_curso INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS disciplinas(
+        id_disciplina INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS turmas(
+        id_turma INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_curso INTEGER,
+        id_disciplina INTEGER,
+        id_professor INTEGER,
+        turno TEXT,
+        n_matriculados INTEGER
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS matriculas(
+        id_matricula INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_turma INTEGER,
+        id_aluno INTEGER,
+        data_cancelamento TEXT
+    )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+def centralizar(janela, largura, altura):
+
+    x = (janela.winfo_screenwidth() // 2) - (largura // 2)
+    y = (janela.winfo_screenheight() // 2) - (altura // 2)
+
+    janela.geometry(f"{largura}x{altura}+{x}+{y}")
+
+# CADASTRO ALUNO
+# =========================================
+
+
+def abrir_cadastro_aluno():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cadastro Aluno")
+
+    centralizar(janela, 400, 320)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cadastro de Aluno",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    nome = ctk.CTkEntry(
+        janela,
+        placeholder_text="Nome do aluno",
+        width=250
+    )
+
+    nome.pack(pady=10)
+
+    idade = ctk.CTkEntry(
+        janela,
+        placeholder_text="Idade",
+        width=250
+    )
+
+    idade.pack(pady=10)
+
+    def salvar():
+
+        if nome.get() == "" or idade.get() == "":
+
+            messagebox.showerror(
+                "Erro",
+                "Preencha todos os campos"
+            )
+
+            return
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO alunos(nome, idade)
+        VALUES (?, ?)
+        """, (
+            nome.get(),
+            idade.get()
+        ))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Aluno cadastrado!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Salvar",
+        fg_color="#27ae60",
+        hover_color="#1e8449",
+        command=salvar
+    ).pack(pady=20)
+# CADASTRO PROFESSOR
+# =========================================
+
+
+def abrir_cadastro_professor():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cadastro Professor")
+
+    centralizar(janela, 400, 320)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cadastro Professor",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    nome = ctk.CTkEntry(
+        janela,
+        placeholder_text="Nome do professor",
+        width=250
+    )
+
+    nome.pack(pady=10)
+
+    titulacao = ctk.CTkEntry(
+        janela,
+        placeholder_text="Titulação",
+        width=250
+    )
+
+    titulacao.pack(pady=10)
+
+    def salvar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO professores(nome, titulacao)
+        VALUES (?, ?)
+        """, (
+            nome.get(),
+            titulacao.get()
+        ))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Professor cadastrado!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Salvar",
+        fg_color="#2980b9",
+        hover_color="#1f618d",
+        command=salvar
+    ).pack(pady=20)
+
+# CADASTRO CURSO
+# =========================================
+
+
+def abrir_cadastro_curso():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cadastro Curso")
+
+    centralizar(janela, 400, 260)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cadastro Curso",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    nome = ctk.CTkEntry(
+        janela,
+        placeholder_text="Nome do curso",
+        width=250
+    )
+
+    nome.pack(pady=20)
+
+    def salvar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO cursos(nome)
+        VALUES (?)
+        """, (nome.get(),))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Curso cadastrado!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Salvar",
+        fg_color="#8e44ad",
+        hover_color="#6c3483",
+        command=salvar
+    ).pack(pady=20)
+
+# CADASTRO DISCIPLINA
+# =========================================
+
+
+def abrir_cadastro_disciplina():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cadastro Disciplina")
+
+    centralizar(janela, 400, 260)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cadastro Disciplina",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    nome = ctk.CTkEntry(
+        janela,
+        placeholder_text="Nome da disciplina",
+        width=250
+    )
+
+    nome.pack(pady=20)
+
+    def salvar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO disciplinas(nome)
+        VALUES (?)
+        """, (nome.get(),))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Disciplina cadastrada!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Salvar",
+        fg_color="#f39c12",
+        hover_color="#af601a",
+        command=salvar
+    ).pack(pady=20)
+
+# CADASTRO TURMA
+# =========================================
+
+
+def abrir_cadastro_turma():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cadastro Turma")
+
+    centralizar(janela, 420, 500)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cadastro de Turma",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    id_curso = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Curso",
+        width=250
+    )
+    id_curso.pack(pady=10)
+
+    id_disciplina = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Disciplina",
+        width=250
+    )
+    id_disciplina.pack(pady=10)
+
+    id_professor = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Professor",
+        width=250
+    )
+    id_professor.pack(pady=10)
+
+    turno = ctk.CTkEntry(
+        janela,
+        placeholder_text="Turno",
+        width=250
+    )
+    turno.pack(pady=10)
+
+    def salvar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO turmas(
+            id_curso,
+            id_disciplina,
+            id_professor,
+            turno,
+            n_matriculados
+        )
+
+        VALUES (?, ?, ?, ?, ?)
+        """, (
+            id_curso.get(),
+            id_disciplina.get(),
+            id_professor.get(),
+            turno.get(),
+            0
+        ))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Turma cadastrada!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Salvar",
+        fg_color="#9b59b6",
+        hover_color="#7d3c98",
+        command=salvar
+    ).pack(pady=20)
+
+# MATRICULAR ALUNO
+# =========================================
+
+
+def matricular_aluno():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Matricular Aluno")
+
+    centralizar(janela, 400, 320)
+
+    ctk.CTkLabel(
+        janela,
+        text="Matrícula",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    id_turma = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Turma",
+        width=250
+    )
+
+    id_turma.pack(pady=10)
+
+    id_aluno = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Aluno",
+        width=250
+    )
+
+    id_aluno.pack(pady=10)
+
+    def salvar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO matriculas(
+            id_turma,
+            id_aluno,
+            data_cancelamento
+        )
+
+        VALUES (?, ?, ?)
+        """, (
+            id_turma.get(),
+            id_aluno.get(),
+            None
+        ))
+
+        cursor.execute("""
+        UPDATE turmas
+        SET n_matriculados = n_matriculados + 1
+        WHERE id_turma = ?
+        """, (id_turma.get(),))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Aluno matriculado!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Matricular",
+        fg_color="#16a085",
+        hover_color="#117864",
+        command=salvar
+    ).pack(pady=20)
+
+# CANCELAR MATRÍCULA
+# =========================================
+
+
+def cancelar_matricula():
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title("Cancelar Matrícula")
+
+    centralizar(janela, 400, 300)
+
+    ctk.CTkLabel(
+        janela,
+        text="Cancelar Matrícula",
+        font=("Arial", 22, "bold")
+    ).pack(pady=20)
+
+    id_matricula = ctk.CTkEntry(
+        janela,
+        placeholder_text="ID Matrícula",
+        width=250
+    )
+
+    id_matricula.pack(pady=10)
+
+    def cancelar():
+
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        UPDATE matriculas
+        SET data_cancelamento = 'CANCELADA'
+        WHERE id_matricula = ?
+        """, (id_matricula.get(),))
+
+        conn.commit()
+        conn.close()
+
+        messagebox.showinfo(
+            "Sucesso",
+            "Matrícula cancelada!"
+        )
+
+    ctk.CTkButton(
+        janela,
+        text="Cancelar",
+        fg_color="#c0392b",
+        hover_color="#922b21",
+        command=cancelar
+    ).pack(pady=20)
+
+
+# =========================================
+
+def criar_relatorio(titulo, colunas, dados):
+
+    janela = ctk.CTkToplevel(root)
+
+    janela.title(titulo)
+
+    centralizar(janela, 700, 400)
+
+    tabela = ttk.Treeview(
+        janela,
+        columns=colunas,
+        show="headings"
+    )
+
+    for c in colunas:
+
+        tabela.heading(c, text=c)
+        tabela.column(c, width=120)
+
+    tabela.pack(fill="both", expand=True)
+
+    for d in dados:
+        tabela.insert("", "end", values=d)
+
+# RELATÓRIOS
+# =========================================
+
+
+def relatorio_alunos():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM alunos")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Alunos",
+        ("ID", "Nome", "Idade"),
+        dados
+    )
+
+
+def relatorio_professores():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM professores")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Professores",
+        ("ID", "Nome", "Titulação"),
+        dados
+    )
+# RELATÓRIO DISCIPLINAS
+# =========================================
+
+
+def relatorio_disciplinas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM disciplinas")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Disciplinas",
+        ("ID", "Disciplina"),
+        dados
+    )
+
+
+# RELATÓRIO TURMAS
+# =========================================
+
+def relatorio_turmas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT *
+    FROM turmas
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Turmas",
+        (
+            "ID",
+            "Curso",
+            "Disciplina",
+            "Professor",
+            "Turno",
+            "Matriculados"
+        ),
+        dados
+    )
+
+
+# RELATÓRIO MATRÍCULAS
+# =========================================
+
+def relatorio_matriculas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT *
+    FROM matriculas
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Matrículas",
+        (
+            "ID",
+            "Turma",
+            "Aluno",
+            "Cancelamento"
+        ),
+        dados
+    )
+
+# RELATÓRIO PROFESSORES
+# =========================================
+
+
+def relatorio_professores():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM professores")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Professores",
+        ("ID", "Nome", "Titulação"),
+        dados
+    )
+
+
+# RELATÓRIO CURSOS
+# =========================================
+
+def relatorio_cursos():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM cursos")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Cursos",
+        ("ID", "Curso"),
+        dados
+    )
+
+
+# RELATÓRIO DISCIPLINAS
+# =========================================
+
+def relatorio_disciplinas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM disciplinas")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Disciplinas",
+        ("ID", "Disciplina"),
+        dados
+    )
+
+
+# RELATÓRIO TURMAS
+# =========================================
+
+def relatorio_turmas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM turmas")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Turmas",
+        (
+            "ID",
+            "Curso",
+            "Disciplina",
+            "Professor",
+            "Turno",
+            "Matriculados"
+        ),
+        dados
+    )
+
+
+# RELATÓRIO MATRÍCULAS
+# =========================================
+
+def relatorio_matriculas():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM matriculas")
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    criar_relatorio(
+        "Relatório Matrículas",
+        (
+            "ID",
+            "Turma",
+            "Aluno",
+            "Cancelamento"
+        ),
+        dados
+    )
+
+# FUNÇÃO PADRÃO PRA EXIBIR GRÁFICOS
+# =========================================
+
+
+def mostrar_grafico(titulo, eixo_x, eixo_y, cor):
+
+    if len(eixo_x) == 0:
+        messagebox.showwarning(
+            "Aviso",
+            "Nenhum dado encontrado."
+        )
+        return
+
+    janela_grafico = ctk.CTkToplevel(root)
+    janela_grafico.title(titulo)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    ax.bar(
+        eixo_x,
+        eixo_y,
+        color=cor,
+        edgecolor="black"
+    )
+
+    ax.set_title(titulo)
+    ax.set_xlabel("Categorias")
+    ax.set_ylabel("Quantidade")
+
+    plt.xticks(rotation=15)
+    plt.tight_layout()
+
+    from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+    canvas = FigureCanvasTkAgg(fig, master=janela_grafico)
+    canvas.draw()
+    canvas.get_tk_widget().pack(fill="both", expand=True)
+
+
+def grafico_alunos_por_curso():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT cursos.nome,
+           COUNT(matriculas.id_matricula)
+
+    FROM cursos
+
+    LEFT JOIN turmas
+    ON cursos.id_curso = turmas.id_curso
+
+    LEFT JOIN matriculas
+    ON turmas.id_turma = matriculas.id_turma
+
+    GROUP BY cursos.nome
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    cursos = [d[0] for d in dados]
+    qtd = [d[1] for d in dados]
+
+    mostrar_grafico(
+        "Alunos por Curso",
+        cursos,
+        qtd,
+        "purple"
+    )
+
+
+def grafico_por_disciplina():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT disciplinas.nome,
+           COUNT(matriculas.id_matricula)
+
+    FROM disciplinas
+
+    LEFT JOIN turmas
+    ON disciplinas.id_disciplina = turmas.id_disciplina
+
+    LEFT JOIN matriculas
+    ON turmas.id_turma = matriculas.id_turma
+
+    GROUP BY disciplinas.nome
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    if len(dados) == 0:
+        messagebox.showwarning(
+            "Aviso",
+            "Nenhum dado encontrado."
+        )
+        return
+
+    disciplinas = [d[0] for d in dados]
+    qtd = [d[1] for d in dados]
+
+    mostrar_grafico(
+        "Alunos por Disciplina",
+        disciplinas,
+        qtd,
+        "orange"
+    )
+
+
+def grafico_cancelados_por_curso():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT cursos.nome,
+           COUNT(*)
+
+    FROM matriculas
+
+    INNER JOIN turmas
+    ON matriculas.id_turma = turmas.id_turma
+
+    INNER JOIN cursos
+    ON turmas.id_curso = cursos.id_curso
+
+    WHERE matriculas.data_cancelamento IS NOT NULL
+
+    GROUP BY cursos.nome
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    if len(dados) == 0:
+        messagebox.showwarning(
+            "Aviso",
+            "Nenhum dado encontrado."
+        )
+        return
+
+    cursos = [d[0] for d in dados]
+    qtd = [d[1] for d in dados]
+
+    mostrar_grafico(
+        "Cancelamentos por Curso",
+        cursos,
+        qtd,
+        "red"
+    )
+
+
+def grafico_alunos_por_periodo():
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT turno, COUNT(id_turma)
+    FROM turmas
+    GROUP BY turno
+    """)
+
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    if len(dados) == 0:
+        messagebox.showwarning(
+            "Aviso",
+            "Nenhum dado encontrado."
+        )
+        return
+
+    periodos = [d[0] for d in dados]
+    qtd = [d[1] for d in dados]
+
+    mostrar_grafico(
+        "Turmas por Período",
+        periodos,
+        qtd,
+        "green"
+    )
+# =========================================
+# APP
+# =========================================
+
+
+criar_tabelas()
+
+root = ctk.CTk()
+
+root.title("Sistema Acadêmico RAD")
+
+centralizar(root, 520, 700)
+
+titulo = ctk.CTkLabel(
+    root,
+    text="SISTEMA ACADÊMICO",
+    font=("Arial", 28, "bold")
+)
+
+# FRAME COM SCROLL
+frame_scroll = ctk.CTkScrollableFrame(
+    root,
+    width=480,
+    height=780
+)
+
+frame_scroll.pack(pady=10, fill="both", expand=True)
+
+titulo = ctk.CTkLabel(
+    frame_scroll,
+    text="SISTEMA ACADÊMICO",
+    font=("Arial", 28, "bold")
+)
+
+titulo.pack(pady=25)
+
+
+# =========================================
+# BOTÕES
+# =========================================
+
+def botao(texto, cor, hover, comando):
+
+    ctk.CTkButton(
+        frame_scroll,
+        text=texto,
+        width=340,
+        height=42,
+        fg_color=cor,
+        hover_color=hover,
+        font=("Arial", 14, "bold"),
+        command=comando
+    ).pack(pady=6)
+
+
+botao(
+    " - Cadastrar Aluno",
+    "#27ae60",
+    "#1e8449",
+    abrir_cadastro_aluno
+)
+
+botao(
+    " - Cadastrar Professor",
+    "#27ae60",
+    "#1e8449",
+    abrir_cadastro_professor
+)
+
+botao(
+    " - Cadastrar Curso",
+    "#27ae60",
+    "#1e8449",
+    abrir_cadastro_curso
+)
+
+botao(
+    "- Cadastrar Disciplina",
+    "#27ae60",
+    "#1e8449",
+    abrir_cadastro_disciplina
+)
+
+botao(
+    " - Cadastrar Turma",
+    "#27ae60",
+    "#1e8449",
+    abrir_cadastro_turma
+)
+
+botao(
+    " - Matricular Aluno",
+    "#16a085",
+    "#117864",
+    matricular_aluno
+)
+
+botao(
+    " - Cancelar Matrícula",
+    "#c0392b",
+    "#922b21",
+    cancelar_matricula
+)
+
+botao(
+    " - Relatório Alunos",
+    "#34495e",
+    "#212f3d",
+    relatorio_alunos
+)
+
+botao(
+    " - Relatório Professores",
+    "#34495e",
+    "#212f3d",
+    relatorio_professores
+)
+
+botao(
+    " - Relatório Disciplinas",
+    "#34495e",
+    "#212f3d",
+    relatorio_disciplinas
+
+
+)
+
+botao(
+    " - Relatório Turmas",
+    "#34495e",
+    "#212f3d",
+    relatorio_turmas
+)
+
+botao(
+    " - Relatório Matrículas",
+    "#34495e",
+    "#212f3d",
+    relatorio_matriculas
+)
+
+
+botao(
+    " - Relatório Cursos",
+    "#34495e",
+    "#212f3d",
+    relatorio_cursos
+)
+
+botao(
+    " - Gráfico por Curso",
+    "#d35400",
+    "#a04000",
+    grafico_alunos_por_curso
+)
+botao(
+    "12 - Gráfico por Período",
+    "#d35400",
+    "#a04000",
+    grafico_alunos_por_periodo
+)
+
+botao(
+    "- Gráfico Cancelados",
+    "#d35400",
+    "#a04000",
+    grafico_cancelados_por_curso
+)
+
+botao(
+    " - Gráfico por Disciplina",
+    "#d35400",
+    "#a04000",
+    grafico_por_disciplina
+)
+
+ctk.CTkButton(
+    frame_scroll,
+    text="SAIR",
+    width=340,
+    height=42,
+    fg_color="black",
+    hover_color="#2c3e50",
+    font=("Arial", 14, "bold"),
+    command=root.destroy
+).pack(pady=20)
+
+root.mainloop()
